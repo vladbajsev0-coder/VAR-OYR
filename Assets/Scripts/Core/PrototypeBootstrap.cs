@@ -37,6 +37,7 @@ namespace VarOyr
         {
             var g = GameObject.CreatePrimitive(type);
             g.name = name;
+            g.transform.SetParent(root.transform, true);
             g.transform.position = pos;
             g.transform.localScale = scale;
             var r = g.GetComponent<Renderer>();
