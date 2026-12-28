@@ -13,6 +13,7 @@ namespace VarOyr
             QualitySettings.vSyncCount = 0;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Debug.Log("VAR OYR runtime initialized.");
+            PrototypeBootstrap.Launch();
         }
     }
 }
