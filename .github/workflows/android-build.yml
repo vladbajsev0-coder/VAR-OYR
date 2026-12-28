@@ -1,9 +1,8 @@
 name: Android APK
 
 on:
+  # Run manually after the Unity license secret has been configured.
   workflow_dispatch:
-  push:
-    branches: [ main ]
 
 jobs:
   build:
@@ -26,7 +25,6 @@ jobs:
           unityVersion: 2022.3.22f1
           buildName: VAR-OYR
           buildsPath: build
-          androidAppBundle: false
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
