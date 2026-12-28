@@ -1,26 +1,39 @@
 # VAR OYR
 
-Mobile FPS project for Android first, built with Unity 2022.3.22f1.
+Original mobile FPS project. Android is the first target.
 
-## Current status
-This repository is the initial Unity project foundation. It is **not yet a complete playable game or an APK**. The first milestone establishes the Unity project structure, core prototype scripts, and an Android build workflow. Models, animations, maps, full menus, multiplayer services, and production gameplay still need implementation and testing.
+## Project foundation
 
-## Open in Unity
-Use Unity **2022.3.22f1** with Android Build Support, Android SDK & NDK Tools, and OpenJDK modules installed.
+- Unity Editor: **2022.3.22f1**
+- Entry scene: `Assets/Scenes/Bootstrap.unity`
+- Android build workflow: `.github/workflows/android-build.yml`
 
-## Android build
-The workflow in `.github/workflows/android-build.yml` can build the project on GitHub Actions using GameCI. It requires valid Unity license credentials configured as repository Actions secrets:
-- `UNITY_LICENSE` (preferred activation/license file content), or the credentials supported by the selected GameCI activation method.
-- If using email/password activation: `UNITY_EMAIL` and `UNITY_PASSWORD`.
+This repository currently contains a starter foundation only. It is **not a finished playable game and no APK has been produced yet**. Player controller, touch controls, combat, bots, menus, original maps, models, animations, audio, multiplayer, inventory and optimization are planned implementation milestones.
 
-Do not put credentials in source files or commit them. GitHub Actions minutes and Unity licensing terms/limits may apply. The workflow produces an APK artifact only after a successful Unity build.
+## Android build prerequisites
 
-## Game direction
-VAR OYR is an original tactical mobile FPS. It may take genre inspiration from competitive 5v5/7v7 shooters, but must use original code, maps, art, names, audio, and other assets rather than copying protected game content.
+The GitHub Actions workflow uses GameCI and needs a valid Unity license. For a Unity Personal account, GameCI's current GitHub activation instructions require a `.ulf` license file created by Unity Hub, plus the Unity account email and password. Add these under:
 
-## Planned milestones
+**Repository → Settings → Secrets and variables → Actions → New repository secret**
+
+- `UNITY_LICENSE`: complete contents of the Unity `.ulf` file
+- `UNITY_EMAIL`: email for the Unity account
+- `UNITY_PASSWORD`: password for the Unity account
+
+Never commit these values or send them in chat. Do not put them in the repository README or source files. A paid Unity license may use `UNITY_SERIAL` instead, according to GameCI's activation documentation.
+
+After the secrets are configured, open **Actions → Android APK → Run workflow**. A successful run publishes an artifact named `VAR-OYR-Android-APK`; download the APK from that run's Artifacts section. The workflow is manual-triggered so it does not repeatedly fail while license setup is incomplete.
+
+Unity license activation is a separate prerequisite from GitHub access. If you only have an Android phone and no already-activated Unity license file, the Personal-license setup may require access to a computer running Unity Hub. GitHub cannot create a valid Unity license on your behalf.
+
+## Planned game direction
+
+VAR OYR is an original tactical mobile FPS. It can take broad genre inspiration from competitive shooters, but must use original code, maps, art, names, audio and other assets rather than copying protected game content.
+
+## Milestones
+
 1. Unity project foundation and Android CI.
-2. First-person controller, camera, touch input, weapon prototype, bots.
+2. First-person controller, camera, touch input, weapon prototype and bots.
 3. Match loop, teams, round logic, HUD and menus.
 4. Original blockout maps, art direction, animation and audio.
 5. Inventory, cosmetics, localization, settings and optimization.
