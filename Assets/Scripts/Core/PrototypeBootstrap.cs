@@ -51,10 +51,13 @@ namespace VarOyr
             g.transform.position = pos;
             g.transform.localScale = scale;
             var r = g.GetComponent<Renderer>();
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
+            // Pick a shader that matches the active render pipeline.
+            Shader shader = GraphicsSettings.currentRenderPipeline == null
+                ? Shader.Find("Standard")
+                : Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Unlit/Color");
             if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader != null)
             {
                 var material = new Material(shader);
@@ -154,12 +157,19 @@ namespace VarOyr
             {
                 var bot = Make("Training Bot "+(i+1), new Vector3((i-2)*3f,1,7f+(i%2)*2f), new Vector3(.8f,1.9f,.8f), new Color(.58f,.12f,.1f), PrimitiveType.Capsule);
                 bot.AddComponent<PrototypeTarget>();
+                bot.AddComponent<PrototypeBotAI>().Initialize(null, i);
             }
             var canvas=MakeCanvas();
-            Label(canvas.transform,"TRAINING ARENA",26,Color.white,new Vector2(.2f,.92f),new Vector2(.8f,.98f),Vector2.zero,Vector2.zero);
-            Label(canvas.transform,"ЦЕЛЬ: ПРОВЕРЬ УПРАВЛЕНИЕ И СТРЕЛЬБУ",16,Color.white,new Vector2(.05f,.87f),new Vector2(.95f,.92f),Vector2.zero,Vector2.zero);
+            Label(canvas.transform,"VAR OYR  •  TRAINING",26,Color.white,new Vector2(.2f,.92f),new Vector2(.8f,.98f),Vector2.zero,Vector2.zero);
+            Label(canvas.transform,"УНИЧТОЖАЙ БОТОВ • НЕ ДАЙ ИМ ПОДОЙТИ",16,Color.white,new Vector2(.05f,.87f),new Vector2(.95f,.92f),Vector2.zero,Vector2.zero);
             Label(canvas.transform,"+",52,Color.white,new Vector2(.46f,.47f),new Vector2(.54f,.53f),Vector2.zero,Vector2.zero);
-            MakeButton(canvas.transform,"ОГОНЬ",new Vector2(.76f,.08f),new Vector2(.97f,.19f),Vector2.zero,Vector2.zero,new Color(.82f,.18f,.12f),controller.Fire);
+            controller.SetHud(
+                Label(canvas.transform,"HP 100",22,new Color(.35f,1f,.45f),new Vector2(.02f,.82f),new Vector2(.20f,.88f),Vector2.zero,Vector2.zero,TextAnchor.MiddleLeft),
+                Label(canvas.transform,"AMMO 30 / 90",22,Color.white,new Vector2(.78f,.82f),new Vector2(.98f,.88f),Vector2.zero,Vector2.zero,TextAnchor.MiddleRight),
+                Label(canvas.transform,"БОТЫ: 5",20,Color.white,new Vector2(.38f,.03f),new Vector2(.62f,.09f),Vector2.zero,Vector2.zero)
+            );
+            MakeButton(canvas.transform,"ОГОНЬ",new Vector2(.79f,.10f),new Vector2(.97f,.23f),Vector2.zero,Vector2.zero,new Color(.82f,.18f,.12f),controller.Fire);
+            MakeButton(canvas.transform,"ПЕРЕЗАРЯДКА",new Vector2(.79f,.25f),new Vector2(.97f,.34f),Vector2.zero,Vector2.zero,new Color(.16f,.32f,.22f),controller.Reload);
             MakeButton(canvas.transform,"В МЕНЮ",new Vector2(.03f,.93f),new Vector2(.25f,.985f),Vector2.zero,Vector2.zero,new Color(.16f,.22f,.29f),ShowMenu);
             var stick = new GameObject("Move Stick",typeof(RectTransform),typeof(Image),typeof(PrototypeStick)); stick.transform.SetParent(canvas.transform,false);
             var srt=stick.GetComponent<RectTransform>(); srt.anchorMin=new Vector2(.06f,.08f); srt.anchorMax=new Vector2(.29f,.30f); srt.offsetMin=Vector2.zero; srt.offsetMax=Vector2.zero;
@@ -179,31 +189,141 @@ namespace VarOyr
         public void Hit()
         {
             hp-=34;
-            if(hp<=0) Destroy(gameObject);
-            else { var r=GetComponent<Renderer>(); if(r) r.material.color=new Color(.9f,.35f,.08f); }
+            if(hp<=0)
+            {
+                var p=Object.FindObjectOfType<PrototypePlayer>();
+                if(p!=null) p.BotKilled();
+                Destroy(gameObject);
+            }
+            else
+            {
+                var r=GetComponent<Renderer>();
+                if(r) r.material.color=new Color(.9f,.35f,.08f);
+            }
         }
     }
 
     public sealed class PrototypePlayer : MonoBehaviour
     {
-        private Camera cam; private CharacterController cc; private PrototypeStick stick; private float pitch;
-        public void Initialize(Camera c, CharacterController controller){cam=c;cc=controller;}
-        public void SetUI(Transform canvas){stick=canvas.GetComponentInChildren<PrototypeStick>();}
+        private Camera cam;
+        private CharacterController cc;
+        private PrototypeStick stick;
+        private float pitch;
+        private int health = 100;
+        private int ammo = 30;
+        private int reserveAmmo = 90;
+        private float reloadUntil;
+        private bool reloading;
+        private Text healthText, ammoText, botsText;
+        private int botsRemaining = 5;
+
+        public void Initialize(Camera c, CharacterController controller) { cam=c; cc=controller; }
+        public void SetUI(Transform canvas) { stick=canvas.GetComponentInChildren<PrototypeStick>(); }
+        public void SetHud(Text hp, Text ammoLabel, Text botLabel)
+        {
+            healthText=hp; ammoText=ammoLabel; botsText=botLabel; UpdateHud();
+            foreach (var bot in Object.FindObjectsOfType<PrototypeBotAI>()) bot.Initialize(this, bot.gameObject.GetInstanceID());
+        }
         private void Update()
         {
-            if(cc==null)return;
+            if(cc==null) return;
+            if(reloading && Time.time>=reloadUntil)
+            {
+                int need=30-ammo, take=Mathf.Min(need,reserveAmmo);
+                ammo+=take; reserveAmmo-=take; reloading=false; UpdateHud();
+            }
             float x=Input.GetAxisRaw("Horizontal"), z=Input.GetAxisRaw("Vertical");
-            if(stick!=null){x=stick.Value.x;z=stick.Value.y;}
-            Vector3 move=(transform.right*x+transform.forward*z); if(move.sqrMagnitude>1)move.Normalize();
-            cc.Move((move*4.5f+Vector3.down*2f)*Time.deltaTime);
-            if(Input.GetMouseButton(0)){transform.Rotate(0,Input.GetAxis("Mouse X")*2.5f,0);pitch=Mathf.Clamp(pitch-Input.GetAxis("Mouse Y")*2f,-65,65);cam.transform.localEulerAngles=new Vector3(pitch,0,0);}
+            if(stick!=null) { x=stick.Value.x; z=stick.Value.y; }
+            Vector3 move=transform.right*x+transform.forward*z;
+            if(move.sqrMagnitude>1) move.Normalize();
+            cc.Move((move*5.2f+Vector3.down*2f)*Time.deltaTime);
+            if(Input.GetMouseButton(0))
+            {
+                transform.Rotate(0,Input.GetAxis("Mouse X")*2.5f,0);
+                pitch=Mathf.Clamp(pitch-Input.GetAxis("Mouse Y")*2f,-65,65);
+                cam.transform.localEulerAngles=new Vector3(pitch,0,0);
+            }
         }
-        public void Look(Vector2 delta){transform.Rotate(0,delta.x*.16f,0);pitch=Mathf.Clamp(pitch-delta.y*.16f,-70,70);cam.transform.localEulerAngles=new Vector3(pitch,0,0);}
+        public void Look(Vector2 delta)
+        {
+            transform.Rotate(0,delta.x*.16f,0);
+            pitch=Mathf.Clamp(pitch-delta.y*.16f,-70,70);
+            cam.transform.localEulerAngles=new Vector3(pitch,0,0);
+        }
         public void Fire()
         {
-            if(cam==null)return;
-            if(Physics.Raycast(cam.transform.position,cam.transform.forward,out RaycastHit hit,70f))
-            {var target=hit.collider.GetComponent<PrototypeTarget>();if(target)target.Hit();}
+            if(cam==null || reloading || ammo<=0) { if(ammo<=0) Reload(); return; }
+            ammo--; UpdateHud();
+            if(Physics.Raycast(cam.transform.position,cam.transform.forward,out RaycastHit hit,85f))
+            {
+                var target=hit.collider.GetComponent<PrototypeTarget>();
+                if(target) target.Hit();
+            }
+        }
+        public void Reload()
+        {
+            if(reloading || ammo>=30 || reserveAmmo<=0) return;
+            reloading=true; reloadUntil=Time.time+1.6f;
+            if(ammoText!=null) ammoText.text="RELOADING...";
+        }
+        public void TakeDamage(int amount)
+        {
+            health=Mathf.Max(0,health-amount);
+            if(health<=0)
+            {
+                health=100;
+                transform.position=new Vector3(0,1,-10);
+                transform.rotation=Quaternion.identity;
+            }
+            UpdateHud();
+        }
+        public void BotKilled()
+        {
+            botsRemaining=Mathf.Max(0,botsRemaining-1);
+            if(botsText!=null) botsText.text="БОТЫ: "+botsRemaining;
+        }
+        private void UpdateHud()
+        {
+            if(healthText!=null) healthText.text="HP "+health;
+            if(ammoText!=null) ammoText.text="AMMO "+ammo+" / "+reserveAmmo;
+        }
+    }
+
+    public sealed class PrototypeBotAI : MonoBehaviour
+    {
+        private PrototypePlayer player;
+        private float nextShot;
+        private float strafeSeed;
+        public void Initialize(PrototypePlayer target, int seed)
+        {
+            if(target!=null) player=target;
+            strafeSeed=seed*.9f;
+        }
+        private void Start()
+        {
+            if(player==null) player=Object.FindObjectOfType<PrototypePlayer>();
+        }
+        private void Update()
+        {
+            if(player==null) { player=Object.FindObjectOfType<PrototypePlayer>(); return; }
+            Vector3 delta=player.transform.position-transform.position;
+            delta.y=0;
+            float distance=delta.magnitude;
+            if(distance>.01f)
+            {
+                Quaternion face=Quaternion.LookRotation(delta.normalized);
+                transform.rotation=Quaternion.Slerp(transform.rotation,face,Time.deltaTime*3.2f);
+            }
+            if(distance>3.4f)
+            {
+                Vector3 side=transform.right*Mathf.Sin(Time.time*1.1f+strafeSeed)*.35f;
+                transform.position+=((delta.normalized+side).normalized*1.15f*Time.deltaTime);
+            }
+            if(distance<18f && Time.time>=nextShot)
+            {
+                nextShot=Time.time+1.25f+Mathf.Repeat(strafeSeed,0.7f);
+                if(Random.value<.58f) player.TakeDamage(7);
+            }
         }
     }
 
