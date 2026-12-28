@@ -1,0 +1,213 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using System.Collections.Generic;
+
+namespace VarOyr
+{
+    public static class PrototypeBootstrap
+    {
+        private static bool built;
+        private static GameObject root;
+        private static Font font;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void StartPrototype()
+        {
+            if (built) return;
+            built = true;
+            Application.targetFrameRate = 60;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            QualitySettings.vSyncCount = 0;
+            font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            root = new GameObject("VAR_OYR_Prototype_Runtime");
+            Object.DontDestroyOnLoad(root);
+            ShowMenu();
+        }
+
+        private static void ClearWorld()
+        {
+            for (int i = root.transform.childCount - 1; i >= 0; i--)
+                Object.Destroy(root.transform.GetChild(i).gameObject);
+            foreach (var c in Object.FindObjectsOfType<Camera>()) Object.Destroy(c.gameObject);
+            foreach (var e in Object.FindObjectsOfType<EventSystem>()) Object.Destroy(e.gameObject);
+        }
+
+        private static GameObject Make(string name, Vector3 pos, Vector3 scale, Color color, PrimitiveType type = PrimitiveType.Cube)
+        {
+            var g = GameObject.CreatePrimitive(type);
+            g.name = name;
+            g.transform.position = pos;
+            g.transform.localScale = scale;
+            var r = g.GetComponent<Renderer>();
+            r.material = new Material(Shader.Find("Standard"));
+            r.material.color = color;
+            return g;
+        }
+
+        private static Canvas MakeCanvas()
+        {
+            var go = new GameObject("Prototype UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            go.transform.SetParent(root.transform, false);
+            var canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = go.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080, 1920);
+            scaler.matchWidthOrHeight = 0.5f;
+            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            es.transform.SetParent(root.transform, false);
+            return canvas;
+        }
+
+        private static Text Label(Transform parent, string value, int size, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, TextAnchor align = TextAnchor.MiddleCenter)
+        {
+            var go = new GameObject("Text", typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin; rt.anchorMax = anchorMax; rt.offsetMin = offsetMin; rt.offsetMax = offsetMax;
+            var t = go.GetComponent<Text>();
+            t.font = font; t.text = value; t.fontSize = size; t.color = color; t.alignment = align;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
+        }
+
+        private static Button MakeButton(Transform parent, string caption, Vector2 amin, Vector2 amax, Vector2 omin, Vector2 omax, Color color, UnityEngine.Events.UnityAction action)
+        {
+            var go = new GameObject(caption + " Button", typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = amin; rt.anchorMax = amax; rt.offsetMin = omin; rt.offsetMax = omax;
+            var image = go.GetComponent<Image>(); image.color = color;
+            var button = go.GetComponent<Button>(); button.onClick.AddListener(action);
+            Label(go.transform, caption,  thirtyTwo(), Color.white, Vector2.zero, Vector2.one, new Vector2(8, 4), new Vector2(-8, -4));
+            return button;
+        }
+
+        private static int thirtyTwo() { return 32; }
+
+        private static void ShowMenu()
+        {
+            ClearWorld();
+            RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.62f);
+            var camGo = new GameObject("Menu Camera", typeof(Camera));
+            camGo.transform.SetParent(root.transform, false);
+            camGo.transform.position = new Vector3(0, 2.2f, -7);
+            camGo.transform.LookAt(new Vector3(0, 1.2f, 0));
+            var cam = camGo.GetComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.035f, 0.05f, 0.075f); cam.fieldOfView = 55;
+            var lightGo = new GameObject("Key Light", typeof(Light)); lightGo.transform.SetParent(root.transform, false);
+            lightGo.transform.rotation = Quaternion.Euler(45, -25, 0); lightGo.GetComponent<Light>().type = LightType.Directional;
+            Make("Showcase Floor", new Vector3(0,-0.15f,0), new Vector3(12,0.3f,12), new Color(0.12f,0.15f,0.18f));
+            var soldier = Make("Soldier Preview", new Vector3(0,1,0), new Vector3(0.65f,1.9f,0.4f), new Color(0.08f,0.1f,0.12f), PrimitiveType.Capsule);
+            Make("Helmet", new Vector3(0,2.08f,0), new Vector3(0.58f,0.38f,0.48f), new Color(0.13f,0.16f,0.17f), PrimitiveType.Sphere);
+            Make("Rifle Preview", new Vector3(0.48f,1.35f,0.22f), new Vector3(0.95f,0.12f,0.13f), new Color(0.025f,0.03f,0.035f));
+            var canvas = MakeCanvas();
+            Label(canvas.transform, "VAR OYR", 76, new Color(1f,0.48f,0.12f), new Vector2(0,0.78f), new Vector2(1,0.91f), Vector2.zero, Vector2.zero);
+            Label(canvas.transform, "ANDROID FPS  •  PROTOTYPE 0.1", 23, Color.white, new Vector2(0,0.735f), new Vector2(1,0.79f), Vector2.zero, Vector2.zero);
+            MakeButton(canvas.transform, "ИГРАТЬ", new Vector2(.12f,.29f), new Vector2(.88f,.37f), Vector2.zero, Vector2.zero, new Color(.92f,.30f,.07f), StartMatch);
+            MakeButton(canvas.transform, "ТРЕНИРОВКА", new Vector2(.12f,.20f), new Vector2(.88f,.275f), Vector2.zero, Vector2.zero, new Color(.16f,.22f,.29f), StartMatch);
+            Label(canvas.transform, "Первая тестовая сборка • управление пальцами", 20, new Color(.72f,.76f,.8f), new Vector2(.05f,.08f), new Vector2(.95f,.14f), Vector2.zero, Vector2.zero);
+        }
+
+        private static void StartMatch()
+        {
+            ClearWorld();
+            RenderSettings.ambientLight = new Color(.65f,.65f,.65f);
+            var lightGo = new GameObject("Arena Sun", typeof(Light)); lightGo.transform.SetParent(root.transform, false);
+            lightGo.transform.rotation = Quaternion.Euler(50,-30,0); lightGo.GetComponent<Light>().type = LightType.Directional; lightGo.GetComponent<Light>().intensity = 1.2f;
+            Make("Arena Ground", new Vector3(0,-.25f,0), new Vector3(34,.5f,34), new Color(.23f,.27f,.28f));
+            Make("North Wall", new Vector3(0,2,16), new Vector3(34,4,.5f), new Color(.17f,.2f,.22f));
+            Make("South Wall", new Vector3(0,2,-16), new Vector3(34,4,.5f), new Color(.17f,.2f,.22f));
+            Make("East Wall", new Vector3(16,2,0), new Vector3(.5f,4,32), new Color(.17f,.2f,.22f));
+            Make("West Wall", new Vector3(-16,2,0), new Vector3(.5f,4,32), new Color(.17f,.2f,.22f));
+            for (int i=0;i<8;i++)
+            {
+                float x = (i%4)*5.5f-8.25f; float z = (i/4)*9f+1f;
+                Make("Cover "+i, new Vector3(x,.75f,z), new Vector3(2.2f,1.5f,1.2f), new Color(.31f,.34f,.34f));
+            }
+            var player = new GameObject("Player"); player.transform.position = new Vector3(0,1, -10); player.transform.SetParent(root.transform,false);
+            var body = player.AddComponent<CharacterController>(); body.height=1.8f; body.radius=.35f; body.center=Vector3.zero; body.stepOffset=.3f;
+            var cameraGo = new GameObject("Player Camera",typeof(Camera)); cameraGo.transform.SetParent(player.transform,false); cameraGo.transform.localPosition=new Vector3(0,.65f,0);
+            var camera = cameraGo.GetComponent<Camera>(); camera.clearFlags=CameraClearFlags.Skybox; camera.fieldOfView=75; camera.backgroundColor=new Color(.25f,.34f,.42f);
+            var controller = player.AddComponent<PrototypePlayer>(); controller.Initialize(camera, body);
+            for (int i=0;i<5;i++)
+            {
+                var bot = Make("Training Bot "+(i+1), new Vector3((i-2)*3f,1,7f+(i%2)*2f), new Vector3(.8f,1.9f,.8f), new Color(.58f,.12f,.1f), PrimitiveType.Capsule);
+                bot.AddComponent<PrototypeTarget>();
+            }
+            var canvas=MakeCanvas();
+            Label(canvas.transform,"TRAINING ARENA",26,Color.white,new Vector2(.2f,.92f),new Vector2(.8f,.98f),Vector2.zero,Vector2.zero);
+            Label(canvas.transform,"ЦЕЛЬ: ПРОВЕРЬ УПРАВЛЕНИЕ И СТРЕЛЬБУ",16,Color.white,new Vector2(.05f,.87f),new Vector2(.95f,.92f),Vector2.zero,Vector2.zero);
+            Label(canvas.transform,"+",52,Color.white,new Vector2(.46f,.47f),new Vector2(.54f,.53f),Vector2.zero,Vector2.zero);
+            MakeButton(canvas.transform,"ОГОНЬ",new Vector2(.76f,.08f),new Vector2(.97f,.19f),Vector2.zero,Vector2.zero,new Color(.82f,.18f,.12f),controller.Fire);
+            MakeButton(canvas.transform,"В МЕНЮ",new Vector2(.03f,.93f),new Vector2(.25f,.985f),Vector2.zero,Vector2.zero,new Color(.16f,.22f,.29f),ShowMenu);
+            var stick = new GameObject("Move Stick",typeof(RectTransform),typeof(Image),typeof(PrototypeStick)); stick.transform.SetParent(canvas.transform,false);
+            var srt=stick.GetComponent<RectTransform>(); srt.anchorMin=new Vector2(.06f,.08f); srt.anchorMax=new Vector2(.29f,.30f); srt.offsetMin=Vector2.zero; srt.offsetMax=Vector2.zero;
+            stick.GetComponent<Image>().color=new Color(1,1,1,.16f);
+            Label(stick.transform,"MOVE",18,Color.white,Vector2.zero,Vector2.one,Vector2.zero,Vector2.zero);
+            var look = new GameObject("Look Zone",typeof(RectTransform),typeof(Image),typeof(PrototypeLookZone)); look.transform.SetParent(canvas.transform,false);
+            var lrt=look.GetComponent<RectTransform>(); lrt.anchorMin=new Vector2(.42f,.18f); lrt.anchorMax=new Vector2(.98f,.85f); lrt.offsetMin=Vector2.zero; lrt.offsetMax=Vector2.zero;
+            look.GetComponent<Image>().color=new Color(1,1,1,.001f);
+            Label(canvas.transform,"ПОВОРОТ",15,new Color(1,1,1,.55f),new Vector2(.55f,.13f),new Vector2(.8f,.18f),Vector2.zero,Vector2.zero);
+            controller.SetUI(canvas.transform);
+        }
+    }
+
+    public sealed class PrototypeTarget : MonoBehaviour
+    {
+        public int hp=100;
+        public void Hit()
+        {
+            hp-=34;
+            if(hp<=0) Destroy(gameObject);
+            else { var r=GetComponent<Renderer>(); if(r) r.material.color=new Color(.9f,.35f,.08f); }
+        }
+    }
+
+    public sealed class PrototypePlayer : MonoBehaviour
+    {
+        private Camera cam; private CharacterController cc; private PrototypeStick stick; private float pitch;
+        public void Initialize(Camera c, CharacterController controller){cam=c;cc=controller;}
+        public void SetUI(Transform canvas){stick=canvas.GetComponentInChildren<PrototypeStick>();}
+        private void Update()
+        {
+            if(cc==null)return;
+            float x=Input.GetAxisRaw("Horizontal"), z=Input.GetAxisRaw("Vertical");
+            if(stick!=null){x=stick.Value.x;z=stick.Value.y;}
+            Vector3 move=(transform.right*x+transform.forward*z); if(move.sqrMagnitude>1)move.Normalize();
+            cc.Move((move*4.5f+Vector3.down*2f)*Time.deltaTime);
+            if(Input.GetMouseButton(0)){transform.Rotate(0,Input.GetAxis("Mouse X")*2.5f,0);pitch=Mathf.Clamp(pitch-Input.GetAxis("Mouse Y")*2f,-65,65);cam.transform.localEulerAngles=new Vector3(pitch,0,0);}
+        }
+        public void Look(Vector2 delta){transform.Rotate(0,delta.x*.16f,0);pitch=Mathf.Clamp(pitch-delta.y*.16f,-70,70);cam.transform.localEulerAngles=new Vector3(pitch,0,0);}
+        public void Fire()
+        {
+            if(cam==null)return;
+            if(Physics.Raycast(cam.transform.position,cam.transform.forward,out RaycastHit hit,70f))
+            {var target=hit.collider.GetComponent<PrototypeTarget>();if(target)target.Hit();}
+        }
+    }
+
+    public sealed class PrototypeStick : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
+    {
+        public Vector2 Value {get;private set;}
+        private RectTransform rect;
+        private void Awake(){rect=GetComponent<RectTransform>();}
+        public void OnPointerDown(PointerEventData e){OnDrag(e);}
+        public void OnDrag(PointerEventData e)
+        {
+            if(rect==null)rect=GetComponent<RectTransform>();
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,e.position,e.pressEventCamera,out Vector2 p);
+            Value=Vector2.ClampMagnitude(new Vector2(p.x/(rect.rect.width*.5f),p.y/(rect.rect.height*.5f)),1f);
+        }
+        public void OnPointerUp(PointerEventData e){Value=Vector2.zero;}
+    }
+
+    public sealed class PrototypeLookZone : MonoBehaviour, IPointerDownHandler, IDragHandler
+    {
+        private PrototypePlayer player;
+        private Vector2 last;
+        private void Start(){player=Object.FindObjectOfType<PrototypePlayer>();}
+        public void OnPointerDown(PointerEventData e){last=e.position;}
+        public void OnDrag(PointerEventData e){if(player!=null){Vector2 d=e.position-last;player.Look(d);last=e.position;}}
+    }
+}
