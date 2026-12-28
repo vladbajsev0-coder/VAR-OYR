@@ -207,6 +207,8 @@ namespace VarOyr
             var look = new GameObject("Look Zone",typeof(RectTransform),typeof(Image),typeof(PrototypeLookZone)); look.transform.SetParent(canvas.transform,false);
             var lrt=look.GetComponent<RectTransform>(); lrt.anchorMin=new Vector2(.42f,.18f); lrt.anchorMax=new Vector2(.98f,.85f); lrt.offsetMin=Vector2.zero; lrt.offsetMax=Vector2.zero;
             look.GetComponent<Image>().color=new Color(1,1,1,.001f);
+            // Keep the transparent look surface behind fire/reload buttons so it cannot steal their taps.
+            look.transform.SetAsFirstSibling();
             Label(canvas.transform,"ПОВОРОТ",15,new Color(1,1,1,.55f),new Vector2(.55f,.13f),new Vector2(.8f,.18f),Vector2.zero,Vector2.zero);
             controller.SetUI(canvas.transform);
         }
