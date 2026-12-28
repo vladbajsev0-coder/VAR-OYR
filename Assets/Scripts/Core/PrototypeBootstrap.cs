@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using System.Collections.Generic;
 
 namespace VarOyr
 {
@@ -13,6 +12,11 @@ namespace VarOyr
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void StartPrototype()
+        {
+            Launch();
+        }
+
+        public static void Launch()
         {
             if (built) return;
             built = true;
