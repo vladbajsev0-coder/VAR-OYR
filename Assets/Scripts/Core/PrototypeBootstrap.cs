@@ -68,6 +68,29 @@ namespace VarOyr
             return g;
         }
 
+        private static void MakeGunPart(Transform parent, string name, Vector3 localPos, Vector3 localScale, Color color)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPos;
+            part.transform.localScale = localScale;
+            var collider = part.GetComponent<Collider>();
+            if (collider != null) Object.Destroy(collider);
+            var renderer = part.GetComponent<Renderer>();
+            Shader shader = GraphicsSettings.currentRenderPipeline == null
+                ? Shader.Find("Standard")
+                : Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            if (shader != null)
+            {
+                var material = new Material(shader);
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+                if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+                renderer.material = material;
+            }
+        }
+
         private static Canvas MakeCanvas()
         {
             var go = new GameObject("Prototype UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -152,6 +175,12 @@ namespace VarOyr
             var body = player.AddComponent<CharacterController>(); body.height=1.8f; body.radius=.35f; body.center=Vector3.zero; body.stepOffset=.3f;
             var cameraGo = new GameObject("Player Camera",typeof(Camera)); cameraGo.transform.SetParent(player.transform,false); cameraGo.transform.localPosition=new Vector3(0,.65f,0);
             var camera = cameraGo.GetComponent<Camera>(); camera.clearFlags=CameraClearFlags.SolidColor; camera.backgroundColor=new Color(.25f,.34f,.42f); camera.fieldOfView=75; camera.nearClipPlane=.05f; camera.farClipPlane=500f;
+            // Simple first-person rifle silhouette, parented to the camera.
+            MakeGunPart(cameraGo.transform,"Rifle Body",new Vector3(.34f,-.27f,.62f),new Vector3(.18f,.16f,.62f),new Color(.075f,.085f,.09f));
+            MakeGunPart(cameraGo.transform,"Rifle Barrel",new Vector3(.34f,-.23f,1.02f),new Vector3(.055f,.055f,.52f),new Color(.035f,.04f,.045f));
+            MakeGunPart(cameraGo.transform,"Rifle Handguard",new Vector3(.34f,-.25f,.87f),new Vector3(.14f,.12f,.30f),new Color(.12f,.13f,.13f));
+            MakeGunPart(cameraGo.transform,"Rifle Magazine",new Vector3(.34f,-.43f,.68f),new Vector3(.105f,.28f,.16f),new Color(.045f,.05f,.052f));
+            MakeGunPart(cameraGo.transform,"Rifle Sight",new Vector3(.34f,-.15f,.63f),new Vector3(.07f,.07f,.12f),new Color(.025f,.03f,.03f));
             var controller = player.AddComponent<PrototypePlayer>(); controller.Initialize(camera, body);
             for (int i=0;i<5;i++)
             {
