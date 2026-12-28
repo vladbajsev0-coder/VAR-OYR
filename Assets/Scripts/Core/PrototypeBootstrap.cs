@@ -22,7 +22,13 @@ namespace VarOyr
             built = true;
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            Screen.orientation = ScreenOrientation.LandscapeLeft;
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
             QualitySettings.vSyncCount = 0;
+            QualitySettings.antiAliasing = 2;
             font = Resources.GetBuiltinResource<Font>("Arial.ttf");
             root = new GameObject("VAR_OYR_Prototype_Runtime");
             Object.DontDestroyOnLoad(root);
@@ -45,8 +51,17 @@ namespace VarOyr
             g.transform.position = pos;
             g.transform.localScale = scale;
             var r = g.GetComponent<Renderer>();
-            r.material = new Material(Shader.Find("Standard"));
-            r.material.color = color;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            if (shader != null)
+            {
+                var material = new Material(shader);
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+                if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+                r.material = material;
+            }
             return g;
         }
 
@@ -58,7 +73,7 @@ namespace VarOyr
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 1920);
+            scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
             es.transform.SetParent(root.transform, false);
@@ -99,7 +114,7 @@ namespace VarOyr
             camGo.transform.SetParent(root.transform, false);
             camGo.transform.position = new Vector3(0, 2.2f, -7);
             camGo.transform.LookAt(new Vector3(0, 1.2f, 0));
-            var cam = camGo.GetComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.035f, 0.05f, 0.075f); cam.fieldOfView = 55;
+            var cam = camGo.GetComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.035f, 0.05f, 0.075f); cam.fieldOfView = 55; cam.nearClipPlane = 0.1f; cam.farClipPlane = 500f;
             var lightGo = new GameObject("Key Light", typeof(Light)); lightGo.transform.SetParent(root.transform, false);
             lightGo.transform.rotation = Quaternion.Euler(45, -25, 0); lightGo.GetComponent<Light>().type = LightType.Directional;
             Make("Showcase Floor", new Vector3(0,-0.15f,0), new Vector3(12,0.3f,12), new Color(0.12f,0.15f,0.18f));
@@ -133,7 +148,7 @@ namespace VarOyr
             var player = new GameObject("Player"); player.transform.position = new Vector3(0,1, -10); player.transform.SetParent(root.transform,false);
             var body = player.AddComponent<CharacterController>(); body.height=1.8f; body.radius=.35f; body.center=Vector3.zero; body.stepOffset=.3f;
             var cameraGo = new GameObject("Player Camera",typeof(Camera)); cameraGo.transform.SetParent(player.transform,false); cameraGo.transform.localPosition=new Vector3(0,.65f,0);
-            var camera = cameraGo.GetComponent<Camera>(); camera.clearFlags=CameraClearFlags.Skybox; camera.fieldOfView=75; camera.backgroundColor=new Color(.25f,.34f,.42f);
+            var camera = cameraGo.GetComponent<Camera>(); camera.clearFlags=CameraClearFlags.SolidColor; camera.backgroundColor=new Color(.25f,.34f,.42f); camera.fieldOfView=75; camera.nearClipPlane=.05f; camera.farClipPlane=500f;
             var controller = player.AddComponent<PrototypePlayer>(); controller.Initialize(camera, body);
             for (int i=0;i<5;i++)
             {
