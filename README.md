@@ -8,7 +8,7 @@ Original mobile FPS project. Android is the first target.
 - Entry scene: `Assets/Scenes/Bootstrap.unity`
 - Android build workflow: `.github/workflows/android-build.yml`
 
-This repository currently contains a starter foundation only. It is **not a finished playable game and no APK has been produced yet**. Player controller, touch controls, combat, bots, menus, original maps, models, animations, audio, multiplayer, inventory and optimization are planned implementation milestones.
+The repository now includes an early runtime prototype: a generated main menu, a simple 3D soldier/weapon display, a small training arena, touch movement/look controls, and target shooting. This is **not a finished commercial FPS**: it does not yet include multiplayer, animated AI bots, production-quality assets, full weapon inventory, or the complete planned modes. The prototype launches from the Bootstrap scene through an explicitly attached GameBootstrap component.
 
 ## Android build prerequisites
 
